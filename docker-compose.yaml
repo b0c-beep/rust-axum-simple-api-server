@@ -1,0 +1,37 @@
+
+services:
+  api:
+    build: .
+    ports:
+      - "3000:3000"
+  
+  ngrok:
+    image: ngrok/ngrok:latest
+    ports:
+      - "4040:4040"
+    environment:
+      - NGROK_AUTHTOKEN=${NGROK_AUTHTOKEN}
+    command: "http api:3000"
+    depends_on:
+      - api
+    
+  url-fetcher:
+    # Use an image that has curl and allows us to install jq (a JSON processor)
+    image: alpine/curl:latest
+    # This service must start after the ngrok service
+    depends_on:
+      - ngrok
+    # This is the command that does the work
+    command: >
+      sh -c "
+        apk add --no-cache jq &&
+        echo 'Waiting for ngrok to start...' &&
+        sleep 5 &&
+        echo 'Fetching ngrok URL...' &&
+        PUBLIC_URL=$(curl -s http://ngrok:4040/api/tunnels | jq -r '.tunnels[0].public_url') &&
+        echo '' &&
+        echo '------------------------------------------------' &&
+        echo \"NGROK PUBLIC URL: $$PUBLIC_URL\" &&
+        echo '------------------------------------------------' &&
+        echo ''
+      "

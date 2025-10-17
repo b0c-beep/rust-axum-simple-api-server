@@ -92,7 +92,7 @@ async fn main() {
         .route("/tasks/:id", delete(delete_task))
         .with_state(state);
 
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:3000").await.unwrap();
+    let listener = tokio::net::TcpListener::bind("0.0.0.0:3000").await.unwrap();
     println!("API Server listening on port 3000");
     axum::serve(listener, app).await.unwrap();
 }
